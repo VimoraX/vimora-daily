@@ -1,0 +1,266 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7f8fc">
+<title>VIMORA Daily</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8fc;color:#202438;font-family:Arial,sans-serif}
+header{background:#fff;padding:20px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e8eaf1}
+.logo{font-size:24px;font-weight:800;letter-spacing:-1px;color:#3949ab}
+.logo span{color:#22283a}
+header small{color:#85899a}
+main{max-width:1100px;margin:35px auto;padding:0 20px}
+.welcome{margin-bottom:25px}
+.welcome h1{font-size:30px;margin:0 0 8px}
+.welcome p{color:#777f92;margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:25px}
+.card{background:#fff;padding:20px;border:1px solid #e9ebf2;border-radius:14px;box-shadow:0 3px 12px #1c24400a}
+.stat-number{font-size:27px;font-weight:bold;margin-top:10px}
+.muted{color:#85899a;font-size:13px}
+.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+h2{font-size:18px;margin:0 0 17px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+nav button{border:0;padding:11px 15px;border-radius:9px;background:#e9ebf5;color:#40465b;cursor:pointer}
+nav button.active{background:#3949ab;color:white}
+input,textarea{width:100%;padding:12px;border:1px solid #dfe2eb;border-radius:8px;font:inherit;margin-bottom:10px;background:#fff}
+textarea{resize:vertical;min-height:130px}
+button{font:inherit}
+.primary{background:#3949ab;color:white;border:0;padding:12px 17px;border-radius:8px;cursor:pointer}
+.primary:hover{background:#29378e}
+.task{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #eee}
+.task input{width:auto;margin:0}
+.task span{flex:1;overflow-wrap:anywhere}
+.task.done span{text-decoration:line-through;color:#9ba0ad}
+.delete{border:0;background:#fff0f0;color:#c44;padding:7px 10px;border-radius:6px;cursor:pointer}
+.panel{display:none}
+.panel.active{display:block}
+.item{padding:12px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere}
+footer{text-align:center;color:#999;padding:30px;font-size:12px}
+@media(max-width:700px){
+ header{padding:17px 20px}
+ main{margin:25px auto}
+ .stats{grid-template-columns:1fr}
+ .layout{grid-template-columns:1fr}
+ .welcome h1{font-size:25px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">VIMORA<span> Daily.</span></div>
+ <small>EVERYDAY LIFE, SIMPLIFIED.</small>
+</header>
+
+<main>
+ <section class="welcome">
+  <h1>Welcome to your day 👋</h1>
+  <p>Organise your life. One step at a time.</p>
+ </section>
+
+ <section class="stats">
+  <div class="card"><div class="muted">Total tasks</div><div class="stat-number" id="total">0</div></div>
+  <div class="card"><div class="muted">Completed</div><div class="stat-number" id="completed">0</div></div>
+  <div class="card"><div class="muted">Pending</div><div class="stat-number" id="pending">0</div></div>
+ </section>
+
+ <nav>
+  <button class="active" data-tab="tasks">✓ Tasks</button>
+  <button data-tab="reminders">◷ Reminders</button>
+  <button data-tab="notes">✎ Notes</button>
+  <button data-tab="shopping">▤ Shopping</button>
+  <button data-tab="expenses">₹ Expenses</button>
+ </nav>
+
+ <div class="layout">
+  <section class="card">
+   <div class="panel active" id="tasks">
+    <h2>My daily tasks</h2>
+    <input id="taskInput" placeholder="What do you need to do?">
+    <button class="primary" onclick="addTask()">+ Add task</button>
+    <div id="taskList"></div>
+   </div>
+
+   <div class="panel" id="reminders">
+    <h2>My reminders</h2>
+    <input id="reminderInput" placeholder="Reminder title">
+    <input id="reminderDate" type="date">
+    <button class="primary" onclick="addReminder()">+ Add reminder</button>
+    <div id="reminderList"></div>
+   </div>
+
+   <div class="panel" id="notes">
+    <h2>Quick notes</h2>
+    <textarea id="noteInput" placeholder="Write down your thoughts, ideas and important information..."></textarea>
+    <button class="primary" onclick="saveNote()">Save note</button>
+    <div id="noteList"></div>
+   </div>
+
+   <div class="panel" id="shopping">
+    <h2>Shopping list</h2>
+    <input id="shoppingInput" placeholder="Add an item">
+    <button class="primary" onclick="addShopping()">+ Add item</button>
+    <div id="shoppingList"></div>
+   </div>
+
+   <div class="panel" id="expenses">
+    <h2>Daily expenses</h2>
+    <input id="expenseName" placeholder="Expense name">
+    <input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="Amount (₹)">
+    <button class="primary" onclick="addExpense()">+ Add expense</button>
+    <div class="item"><b>Total spending: ₹<span id="expenseTotal">0.00</span></b></div>
+    <div id="expenseList"></div>
+   </div>
+  </section>
+
+  <aside class="card">
+   <h2>Today's progress</h2>
+   <p class="muted">Small steps make a big difference.</p>
+   <div style="background:#edf0fa;height:12px;border-radius:20px;overflow:hidden">
+    <div id="progress" style="background:#5365ce;height:12px;width:0%;transition:.3s"></div>
+   </div>
+   <h2 id="progressText" style="margin-top:15px">0% completed</h2>
+   <hr style="border:0;border-top:1px solid #eee;margin:22px 0">
+   <h2>Daily inspiration ✨</h2>
+   <p class="muted" style="line-height:1.7">You don't have to do everything today. Just take the next small step.</p>
+   <hr style="border:0;border-top:1px solid #eee;margin:22px 0">
+   <h2>Quick information</h2>
+   <div class="muted" id="today"></div>
+  </aside>
+ </div>
+</main>
+
+<footer>© 2026 VIMORA X · Made to simplify everyday life.</footer>
+
+<script>
+const getData=(key)=>JSON.parse(localStorage.getItem("vimora_"+key)||"[]");
+const putData=(key,value)=>localStorage.setItem("vimora_"+key,JSON.stringify(value));
+
+let tasks=getData("tasks");
+let reminders=getData("reminders");
+let notes=getData("notes");
+let shopping=getData("shopping");
+let expenses=getData("expenses");
+
+document.getElementById("today").textContent=
+new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+
+document.querySelectorAll("nav button").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  button.classList.add("active");
+  document.getElementById(button.dataset.tab).classList.add("active");
+ });
+});
+
+function renderTasks(){
+ const list=document.getElementById("taskList");
+ list.innerHTML="";
+ tasks.forEach((task,i)=>{
+  const div=document.createElement("div");
+  div.className="task"+(task.done?" done":"");
+  const check=document.createElement("input");
+  check.type="checkbox";check.checked=task.done;
+  check.addEventListener("change",()=>{
+   tasks[i].done=check.checked;putData("tasks",tasks);renderTasks();
+  });
+  const span=document.createElement("span");span.textContent=task.name;
+  const del=document.createElement("button");del.className="delete";del.textContent="×";
+  del.onclick=()=>{tasks.splice(i,1);putData("tasks",tasks);renderTasks()};
+  div.append(check,span,del);list.append(div);
+ });
+ const done=tasks.filter(t=>t.done).length;
+ document.getElementById("total").textContent=tasks.length;
+ document.getElementById("completed").textContent=done;
+ document.getElementById("pending").textContent=tasks.length-done;
+ const percent=tasks.length?Math.round(done/tasks.length*100):0;
+ document.getElementById("progress").style.width=percent+"%";
+ document.getElementById("progressText").textContent=percent+"% completed";
+}
+function addTask(){
+ const input=document.getElementById("taskInput");
+ if(!input.value.trim())return alert("Please enter a task.");
+ tasks.push({name:input.value.trim(),done:false});
+ putData("tasks",tasks);input.value="";renderTasks();
+}
+function addReminder(){
+ const input=document.getElementById("reminderInput");
+ const date=document.getElementById("reminderDate");
+ if(!input.value.trim()||!date.value)return alert("Enter a title and date.");
+ reminders.push({name:input.value.trim(),date:date.value});
+ putData("reminders",reminders);input.value="";date.value="";renderReminders();
+}
+function renderReminders(){
+ const list=document.getElementById("reminderList");list.innerHTML="";
+ reminders.forEach((r,i)=>{
+  const div=document.createElement("div");div.className="item";
+  const title=document.createElement("b");title.textContent=r.name;
+  const date=document.createElement("div");date.className="muted";date.textContent=r.date;
+  const del=document.createElement("button");del.className="delete";del.textContent="Delete";
+  del.onclick=()=>{reminders.splice(i,1);putData("reminders",reminders);renderReminders()};
+  div.append(title,date,del);list.append(div);
+ });
+}
+function saveNote(){
+ const input=document.getElementById("noteInput");
+ if(!input.value.trim())return alert("Write something first.");
+ notes.unshift(input.value.trim());putData("notes",notes);input.value="";renderNotes();
+}
+function renderNotes(){
+ const list=document.getElementById("noteList");list.innerHTML="";
+ notes.forEach((note,i)=>{
+  const div=document.createElement("div");div.className="item";
+  const p=document.createElement("p");p.textContent=note;
+  const del=document.createElement("button");del.className="delete";del.textContent="Delete";
+  del.onclick=()=>{notes.splice(i,1);putData("notes",notes);renderNotes()};
+  div.append(p,del);list.append(div);
+ });
+}
+function addShopping(){
+ const input=document.getElementById("shoppingInput");
+ if(!input.value.trim())return alert("Enter an item.");
+ shopping.push({name:input.value.trim(),done:false});
+ putData("shopping",shopping);input.value="";renderShopping();
+}
+function renderShopping(){
+ const list=document.getElementById("shoppingList");list.innerHTML="";
+ shopping.forEach((item,i)=>{
+  const div=document.createElement("div");div.className="task";
+  const check=document.createElement("input");check.type="checkbox";check.checked=item.done;
+  check.onchange=()=>{shopping[i].done=check.checked;putData("shopping",shopping);renderShopping()};
+  const span=document.createElement("span");span.textContent=item.name;
+  if(item.done)span.style.textDecoration="line-through";
+  const del=document.createElement("button");del.className="delete";del.textContent="×";
+  del.onclick=()=>{shopping.splice(i,1);putData("shopping",shopping);renderShopping()};
+  div.append(check,span,del);list.append(div);
+ });
+}
+function addExpense(){
+ const name=document.getElementById("expenseName");
+ const amount=document.getElementById("expenseAmount");
+ const value=Number(amount.value);
+ if(!name.value.trim()||!amount.value||!Number.isFinite(value)||value<=0)return alert("Enter a valid name and amount.");
+ expenses.push({name:name.value.trim(),amount:value});
+ putData("expenses",expenses);name.value="";amount.value="";renderExpenses();
+}
+function renderExpenses(){
+ const list=document.getElementById("expenseList");list.innerHTML="";
+ let total=0;
+ expenses.forEach((e,i)=>{
+  total+=e.amount;
+  const div=document.createElement("div");div.className="item";
+  const span=document.createElement("span");span.textContent=e.name+" — ₹"+e.amount.toFixed(2);
+  const del=document.createElement("button");del.className="delete";del.textContent="Delete";
+  del.onclick=()=>{expenses.splice(i,1);putData("expenses",expenses);renderExpenses()};
+  div.append(span,del);list.append(div);
+ });
+ document.getElementById("expenseTotal").textContent=total.toFixed(2);
+}
+renderTasks();renderReminders();renderNotes();renderShopping();renderExpenses();
+</script>
+</body>
+</html>
