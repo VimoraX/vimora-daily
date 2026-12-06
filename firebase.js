@@ -3,6 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/fireba
 
 import {
   getAuth,
+  deleteUser,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -14,6 +15,7 @@ import {
 
 import {
   getFirestore,
+  deleteDoc,
   doc,
   getDoc,
   setDoc
@@ -35,6 +37,8 @@ export const db = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();
 
 export {
+  deleteUser,
+  deleteDoc,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
