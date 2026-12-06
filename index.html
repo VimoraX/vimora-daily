@@ -89,7 +89,148 @@ textarea{resize:vertical;min-height:95px}
 }
 </style>
 </head>
+
+<script type="module">
+import {
+  auth,
+  db,
+  googleProvider,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  sendPasswordResetEmail,
+  onAuthStateChanged,
+  doc,
+  getDoc,
+  setDoc
+} from "./firebase.js";
+
+const authScreen = document.getElementById("authScreen");
+const dashboard = document.querySelector(".app");
+const message = document.getElementById("authMessage");
+const email = document.getElementById("authEmail");
+const password = document.getElementById("authPassword");
+
+dashboard.style.display = "none";
+
+function showMessage(text) {
+  message.textContent = text;
+}
+
+document.getElementById("googleLogin").addEventListener("click", async () => {
+  try {
+    await signInWithPopup(auth, googleProvider);
+  } catch (error) {
+    showMessage(error.message);
+  }
+});
+
+document.getElementById("emailRegister").addEventListener("click", async () => {
+  try {
+    await createUserWithEmailAndPassword(
+      auth,
+      email.value.trim(),
+      password.value
+    );
+  } catch (error) {
+    showMessage(error.message);
+  }
+});
+
+document.getElementById("emailLogin").addEventListener("click", async () => {
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      email.value.trim(),
+      password.value
+    );
+  } catch (error) {
+    showMessage(error.message);
+  }
+});
+
+document.getElementById("resetPassword").addEventListener("click", async () => {
+  try {
+    if (!email.value.trim()) {
+      showMessage("Please enter your email address first.");
+      return;
+    }
+
+    await sendPasswordResetEmail(auth, email.value.trim());
+    showMessage("Password reset email sent. Check your inbox.");
+  } catch (error) {
+    showMessage(error.message);
+  }
+});
+
+const logoutButton = document.createElement("button");
+logoutButton.textContent = "Sign Out";
+logoutButton.className = "btn";
+logoutButton.addEventListener("click", () => signOut(auth));
+document.querySelector(".topbar").appendChild(logoutButton);
+
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    window.cloudReady = false;
+    window.persistVimoraData = null;
+    dashboard.style.display = "none";
+    authScreen.style.display = "flex";
+    return;
+  }
+
+  try {
+    showMessage("Loading your data...");
+
+    const userDoc = doc(db, "users", user.uid, "app", "data");
+    const snapshot = await getDoc(userDoc);
+
+    if (snapshot.exists()) {
+      window.setVimoraData(snapshot.data());
+    } else {
+      await setDoc(userDoc, window.getVimoraData());
+    }
+
+    window.persistVimoraData = async data => {
+      await setDoc(userDoc, data);
+    };
+
+    window.cloudReady = true;
+
+    authScreen.style.display = "none";
+    dashboard.style.display = "flex";
+  } catch (error) {
+    window.cloudReady = false;
+    showMessage("Could not load your cloud data: " + error.message);
+    authScreen.style.display = "flex";
+    dashboard.style.display = "none";
+  }
+});
+</script>
+  
 <body>
+
+<div id="authScreen" style="min-height:100vh;background:#0b0b0c;color:#eee;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;">
+  <div style="width:100%;max-width:390px;background:#151518;border:1px solid #333;border-radius:18px;padding:28px;box-sizing:border-box;">
+    <h1 style="text-align:center;letter-spacing:3px;">VIMORA <span style="color:#999;">X</span></h1>
+    <h2 style="text-align:center;">Welcome to VIMORA Daily</h2>
+    <p style="text-align:center;color:#999;">Your everyday life, simplified.</p>
+
+    <button id="googleLogin" style="width:100%;padding:14px;margin:20px 0 12px;background:#eee;color:#111;border:0;border-radius:8px;font-weight:bold;cursor:pointer;">Continue with Google</button>
+
+    <input id="authEmail" type="email" placeholder="Email address" style="width:100%;padding:13px;margin:8px 0;box-sizing:border-box;background:#222;color:white;border:1px solid #444;border-radius:8px;">
+
+    <input id="authPassword" type="password" placeholder="Password" style="width:100%;padding:13px;margin:8px 0;box-sizing:border-box;background:#222;color:white;border:1px solid #444;border-radius:8px;">
+
+    <button id="emailLogin" style="width:100%;padding:14px;margin-top:12px;background:#444;color:white;border:0;border-radius:8px;font-weight:bold;cursor:pointer;">Sign In</button>
+
+    <button id="emailRegister" style="width:100%;padding:14px;margin-top:10px;background:transparent;color:#ddd;border:1px solid #555;border-radius:8px;cursor:pointer;">Create Account</button>
+
+    <button id="resetPassword" style="width:100%;padding:12px;margin-top:8px;background:transparent;color:#aaa;border:0;cursor:pointer;">Forgot Password?</button>
+
+    <p id="authMessage" style="text-align:center;color:#aaa;font-size:13px;"></p>
+  </div>
+</div>
 <div class="app">
 <aside class="sidebar">
   <div class="brand">VIMORA<span> X</span></div>
@@ -182,10 +323,47 @@ textarea{resize:vertical;min-height:95px}
 </div>
 
 <script>
+
 const $ = id => document.getElementById(id);
-const load = key => {try{return JSON.parse(localStorage.getItem("vimora_"+key)) || []}catch(e){return []}};
-const save = (key,data) => localStorage.setItem("vimora_"+key,JSON.stringify(data));
-let tasks=load("tasks"), reminders=load("reminders"), notes=load("notes"), shopping=load("shopping"), expenses=load("expenses");
+
+const load = key => {
+  try {
+    return JSON.parse(localStorage.getItem("vimora_" + key)) || [];
+  } catch (e) {
+    return [];
+  }
+};
+
+let tasks = load("tasks");
+let reminders = load("reminders");
+let notes = load("notes");
+let shopping = load("shopping");
+let expenses = load("expenses");
+
+window.cloudReady = false;
+window.persistVimoraData = null;
+
+window.getVimoraData = () => ({
+  tasks, reminders, notes, shopping, expenses
+});
+
+window.setVimoraData = data => {
+  tasks = data.tasks || [];
+  reminders = data.reminders || [];
+  notes = data.notes || [];
+  shopping = data.shopping || [];
+  expenses = data.expenses || [];
+  render();
+};
+
+const save = (key, data) => {
+  localStorage.setItem("vimora_" + key, JSON.stringify(data));
+
+  if (window.cloudReady && window.persistVimoraData) {
+    window.persistVimoraData(window.getVimoraData())
+      .catch(error => console.error("Cloud save failed:", error));
+  }
+};
 
 const titles={
  dashboard:["Your dashboard","A little more organised, every day."],
