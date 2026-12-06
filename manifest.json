@@ -1,5 +1,6 @@
 
 {
+  "id": "./",
   "name": "VIMORA Daily",
   "short_name": "VIMORA",
   "description": "Everyday life, simplified.",
@@ -9,5 +10,13 @@
   "orientation": "any",
   "background_color": "#0b0b0c",
   "theme_color": "#101010",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
   "categories": ["productivity", "utilities"]
 }
