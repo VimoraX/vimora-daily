@@ -1,0 +1,13 @@
+
+{
+  "name": "VIMORA Daily",
+  "short_name": "VIMORA",
+  "description": "Everyday life, simplified.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0b0c",
+  "theme_color": "#101010",
+  "categories": ["productivity", "utilities"]
+}
