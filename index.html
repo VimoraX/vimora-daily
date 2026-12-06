@@ -186,10 +186,20 @@ onAuthStateChanged(auth, async user => {
     const snapshot = await getDoc(userDoc);
 
     if (snapshot.exists()) {
-      window.setVimoraData(snapshot.data());
-    } else {
-      await setDoc(userDoc, window.getVimoraData());
-    }
+  window.setVimoraData(snapshot.data());
+} else {
+  const emptyData = {
+    tasks: [],
+    reminders: [],
+    notes: [],
+    shopping: [],
+    expenses: []
+  }; 
+window.setVimoraData(emptyData);
+await setDoc(userDoc, emptyData);
+  window.setVimoraData(emptyData);
+  await setDoc(userDoc, emptyData);
+}
 
     window.persistVimoraData = async data => {
       await setDoc(userDoc, data);
