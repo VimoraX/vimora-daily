@@ -95,10 +95,15 @@ import {
   auth,
   db,
   googleProvider,
+  deleteUser,
+  deleteDoc,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   sendPasswordResetEmail,
   onAuthStateChanged,
   doc,
@@ -169,7 +174,53 @@ logoutButton.textContent = "Sign Out";
 logoutButton.className = "btn";
 logoutButton.addEventListener("click", () => signOut(auth));
 document.querySelector(".topbar").appendChild(logoutButton);
+const deleteAccountButton = document.createElement("button");
+deleteAccountButton.textContent = "Delete Account";
+deleteAccountButton.className = "btn";
 
+deleteAccountButton.addEventListener("click", async () => {
+  const user = auth.currentUser;
+
+  if (!user) return;
+
+  const confirmed = confirm(
+    "Are you sure? This will permanently delete your account and all your VIMORA Daily data."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    if (user.providerData.some(p => p.providerId === "password")) {
+      const passwordInput = prompt("Enter your password to confirm account deletion.");
+
+      if (passwordInput === null) return;
+
+      const credential = EmailAuthProvider.credential(
+        user.email,
+        passwordInput
+      );
+
+      await reauthenticateWithCredential(user, credential);
+
+    } else if (user.providerData.some(p => p.providerId === "google.com")) {
+      await reauthenticateWithPopup(user, googleProvider);
+    }
+
+    await deleteDoc(doc(db, "users", user.uid, "app", "data"));
+
+    await deleteUser(user);
+
+    ["tasks", "reminders", "notes", "shopping", "expenses"]
+      .forEach(key => localStorage.removeItem("vimora_" + key));
+
+    alert("Your VIMORA Daily account has been deleted successfully.");
+
+  } catch (error) {
+    alert("Account deletion failed: " + error.message);
+  }
+});
+
+document.querySelector(".topbar").appendChild(deleteAccountButton);
 onAuthStateChanged(auth, async user => {
   if (!user) {
     window.cloudReady = false;
